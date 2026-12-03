@@ -29,7 +29,10 @@ class SiteParser(HTMLParser):
 
 parser = SiteParser()
 parser.feed(Path("index.html").read_text(encoding="utf-8"))
-required_ids = {"top", "main-content", "builds", "record", "contact", "year"}
+# Cards and contact links are built in the page script, so also collect hrefs from the raw source.
+parser.links += re.findall(r'href="([^"]*)"', Path("index.html").read_text(encoding="utf-8"))
+# The 3D fly-through page builds its sections in script; these are the static elements it ships.
+required_ids = {"dock", "world", "view", "runway"}
 missing_ids = required_ids - parser.ids
 if missing_ids:
     raise SystemExit("Site validation failed: missing ids: " + ", ".join(sorted(missing_ids)))
