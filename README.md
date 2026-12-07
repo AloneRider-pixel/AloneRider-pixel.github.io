@@ -13,13 +13,14 @@ The site presents selected engineering work and links each project back to its s
 
 | Project | Focus |
 |---|---|
-| [Aegis](https://github.com/AloneRider-pixel/aegis) | AI incident response, RAG, controlled remediation |
-| [StockSense AI](https://github.com/AloneRider-pixel/stocksense-ai) | Chronological ML evaluation and market intelligence |
-| [Cloud Data Platform](https://github.com/AloneRider-pixel/cloud-data-platform) | Batch data ingestion, warehouse modeling, data validation and analytics |
-| [ForgeAI](https://github.com/AloneRider-pixel/forgeai) | PR risk analysis and governance |
-| [Event-Driven Platform](https://github.com/AloneRider-pixel/event-driven-platform) | Kafka, outbox, idempotency, failure handling |
-| [CareerOS](https://github.com/AloneRider-pixel/Ai-job-search) | Evidence-backed job search and outcome learning |
-| [Payment Reliability OS](https://github.com/AloneRider-pixel/payment-reliability-os) | Leakage-safe payment-behavior modeling |
+| [Aegis](https://github.com/AloneRider-pixel/aegis) | Rule-based incident investigation and approval-gated simulated remediation |
+| [StockSense AI](https://github.com/AloneRider-pixel/stocksense-ai) | Team-built market data backend and chronological prediction evaluation |
+| [Enterprise AI Support Agent](https://github.com/AloneRider-pixel/enterprise-ai-agent) | Document retrieval, cited answers, and evaluation in a reference implementation |
+| [Support KB MCP Server](https://github.com/AloneRider-pixel/support-kb-mcp-server) | Search and fetch tools over stdio for a fictional support knowledge base |
+| [Cloud Data Platform](https://github.com/AloneRider-pixel/cloud-data-platform) | Batch ingestion and data-validation reference implementation |
+| [Event-Driven Platform](https://github.com/AloneRider-pixel/event-driven-platform) | Kafka order processing with retries and a dead-letter queue |
+| [AI Quality Platform](https://github.com/AloneRider-pixel/ai-quality-platform) | API, contract, and browser test framework |
+| [Ride-Hailing Backend](https://github.com/AloneRider-pixel/ride-hailing-backend) | Booking, matching, and fare APIs for an assignment, using in-memory storage |
 
 ## Local development
 
@@ -31,13 +32,13 @@ cd AloneRider-pixel.github.io
 python3 -m http.server 8080
 ```
 
-Open `http://localhost:8080`.
+Open `http://localhost:8080`. Append `?static=1` for a standard scrolling view without animation. The site also respects the browser's reduced-motion setting.
 
 ## Verification
 
 ```bash
 python scripts/verify_site.py
-node --check script.js
+node --check scene.mjs
 ```
 
 Portfolio CI validates the site's required structure/navigation and JavaScript syntax. GitHub Pages deployment is handled by the repository workflow.
@@ -46,8 +47,7 @@ Portfolio CI validates the site's required structure/navigation and JavaScript s
 
 ```text
 index.html
-styles.css
-script.js
+scene.mjs
 favicon.svg
 robots.txt
 sitemap.xml
