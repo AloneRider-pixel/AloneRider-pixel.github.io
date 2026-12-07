@@ -27,16 +27,28 @@ export default async function handler(req, res) {
   let body = req.body; if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = {}; } }
   const text = String((body && body.text) || '').slice(0, 300).trim(); const mode = body && body.mode === 'hotel' ? 'hotel' : 'school';
   if (!text) return res.status(400).json({ error: 'empty' });
-  const key = process.env.GEMINI_API_KEY; if (!key) return res.status(500).json({ error: 'not configured' });
-  const models = [process.env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-flash-latest'].filter(Boolean);
+  const key = process.env.GEMINI_API_KEY; const gq = process.env.GROQ_API_KEY; if (!key && !gq) return res.status(500).json({ error: 'not configured' });
+  const userMsg = `Customer type: ${mode}. The customer said: "${text}"\nWrite what the caller should say next.`;
+  const models = [process.env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-flash-latest'].filter(Boolean);
   let lastErr = '';
+  if (gq) for (const m of [process.env.GROQ_MODEL, 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant'].filter(Boolean)) {
+    try {
+      const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + gq },
+        body: JSON.stringify({ model: m, temperature: 0.2, max_tokens: 150, messages: [{ role: 'system', content: FACTS }, { role: 'user', content: userMsg }] }), signal: AbortSignal.timeout(4000) });
+      if (!r.ok) { let t=''; try{t=(await r.text()).slice(0,200)}catch(e){} lastErr += 'groq ' + m + ' ' + r.status + ' ' + t.replace(/\s+/g,' ').slice(0,90) + ' | '; continue; }
+      const j = await r.json(); const a = j.choices && j.choices[0] && j.choices[0].message && String(j.choices[0].message.content || '').trim();
+      if (a) return res.status(200).json({ answer: a.slice(0, 400), model: 'groq/' + m });
+    } catch (e) { lastErr += 'groq ' + m + ' ' + String(e).slice(0,60) + ' | '; }
+  }
+  if (!key) return res.status(502).json({ error: 'model unavailable', detail: lastErr });
   for (const m of models) {
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({ systemInstruction: { parts: [{ text: FACTS }] },
           contents: [{ role: 'user', parts: [{ text: `Customer type: ${mode}. The customer said: "${text}"\nWrite what the caller should say next.` }] }],
-          generationConfig: { temperature: 0.2, maxOutputTokens: 300, thinkingConfig: { thinkingLevel: 'low' } } }), signal: AbortSignal.timeout(8000) });
+          generationConfig: { temperature: 0.2, maxOutputTokens: 300, thinkingConfig: { thinkingLevel: 'low' } } }), signal: AbortSignal.timeout(5000) });
       if (!r.ok) { let t=''; try{t=(await r.text()).slice(0,200)}catch(e){} lastErr += m + ' ' + r.status + ' ' + t.replace(/\s+/g,' ').slice(0,90) + ' | '; continue; }
       const j = await r.json(); const a = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts.map(p => p.text || '').join('').trim();
       if (a) return res.status(200).json({ answer: a.slice(0, 400), model: m });
