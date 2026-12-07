@@ -31,11 +31,11 @@ export default async function handler(req, res) {
   const userMsg = `Customer type: ${mode}. The customer said: "${text}"\nWrite what the caller should say next.`;
   const models = [process.env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-flash-latest'].filter(Boolean);
   let lastErr = '';
-  if (gq) for (const m of [process.env.GROQ_MODEL, 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant'].filter(Boolean)) {
+  if (gq) for (const m of [process.env.GROQ_MODEL, 'openai/gpt-oss-20b', 'openai/gpt-oss-120b', 'llama-3.3-70b-versatile'].filter(Boolean)) {
     try {
       const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + gq },
-        body: JSON.stringify({ model: m, temperature: 0.2, max_tokens: 150, messages: [{ role: 'system', content: FACTS }, { role: 'user', content: userMsg }] }), signal: AbortSignal.timeout(4000) });
+        body: JSON.stringify({ model: m, temperature: 0.2, max_tokens: 400, reasoning_effort: 'low', messages: [{ role: 'system', content: FACTS }, { role: 'user', content: userMsg }] }), signal: AbortSignal.timeout(4000) });
       if (!r.ok) { let t=''; try{t=(await r.text()).slice(0,200)}catch(e){} lastErr += 'groq ' + m + ' ' + r.status + ' ' + t.replace(/\s+/g,' ').slice(0,90) + ' | '; continue; }
       const j = await r.json(); const a = j.choices && j.choices[0] && j.choices[0].message && String(j.choices[0].message.content || '').trim();
       if (a) return res.status(200).json({ answer: a.slice(0, 400), model: 'groq/' + m });
