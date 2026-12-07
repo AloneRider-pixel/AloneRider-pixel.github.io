@@ -29,6 +29,7 @@ export default async function handler(req, res) {
   if (!text) return res.status(400).json({ error: 'empty' });
   const key = process.env.GEMINI_API_KEY; if (!key) return res.status(500).json({ error: 'not configured' });
   const models = [process.env.GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'].filter(Boolean);
+  let lastErr = '';
   for (const m of models) {
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
@@ -36,10 +37,10 @@ export default async function handler(req, res) {
         body: JSON.stringify({ systemInstruction: { parts: [{ text: FACTS }] },
           contents: [{ role: 'user', parts: [{ text: `Customer type: ${mode}. The customer said: "${text}"\nWrite what the caller should say next.` }] }],
           generationConfig: { temperature: 0.2, maxOutputTokens: 120 } }) });
-      if (!r.ok) continue;
+      if (!r.ok) { let t=''; try{t=(await r.text()).slice(0,200)}catch(e){} lastErr = m + ' ' + r.status + ' ' + t; continue; }
       const j = await r.json(); const a = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts.map(p => p.text || '').join('').trim();
       if (a) return res.status(200).json({ answer: a.slice(0, 400), model: m });
-    } catch (e) { /* try next model */ }
+    } catch (e) { lastErr = m + ' ' + String(e).slice(0,100); }
   }
-  return res.status(502).json({ error: 'model unavailable' });
+  return res.status(502).json({ error: 'model unavailable', detail: lastErr });
 }
