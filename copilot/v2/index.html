@@ -7,7 +7,7 @@ main{max-width:640px;margin:0 auto;padding:16px}h1{font-size:26px;margin:8px 0 2
 .chip,.btn{font:inherit;min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--ink2)}
 .chip.on{background:var(--ink);color:var(--bg)}.btn{border-radius:12px;color:var(--ink)}
 #mic{width:100%;min-height:60px;font-size:19px;border:0;border-radius:14px;background:var(--ink);color:var(--bg);margin:8px 0}#mic.on{background:#b3261e}
-#status{font-size:14px;color:var(--ink2);margin:4px 0 12px}
+#status{font-size:15px;line-height:1.35;color:var(--ink);background:#f4efeb;border-left:5px solid #888;border-radius:8px;padding:10px 12px;margin:4px 0 12px;min-height:22px}#status.ok{border-color:#2e7d32;background:#e8f3e8}#status.err{border-color:#b3261e;background:#fbe9e7}#status.wait{border-color:#b26a00;background:#fff3e0}.typebox{border:2px solid var(--ink);border-radius:14px;padding:6px 12px 12px;margin:10px 0}.typebox .btn{width:100%}#inapp{display:none}#inapp a,#inapp button{display:block;margin:6px 0}
 .card{border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}.card.new{border-color:var(--ink)}
 .heard{font-size:13px;color:var(--ink2)}.t{font-weight:600;margin:4px 0}.say{font-size:20px;line-height:1.4}
 #live{font-style:italic;color:var(--ink2)}.tr p{margin:4px 0;font-size:15px}.tr p.q{font-weight:600}
@@ -16,9 +16,10 @@ label{display:grid;gap:4px;font-size:14px;color:var(--ink2);margin:10px 0}input,
 </style></head><body><main>
 <h1>Call Copilot</h1><p class="sub">Put the call on speaker. Answers appear as the customer talks.</p>
 <div class="row"><button class="chip on" data-mode="school">School</button><button class="chip" data-mode="hotel">Hotel</button><span class="sp"></span><button class="chip on" data-lang="en-IN">English</button><button class="chip" data-lang="hi-IN">Hindi</button></div>
+<div id="inapp" class="note"></div>
+<div class="typebox"><label>Type what the customer said (always works, no mic needed)<input id="typed" type="text" autocomplete="off" enterkeyhint="go" placeholder="e.g. what is the price"></label>
+<button class="btn" id="ask">Get answer</button></div>
 <button id="mic">Start listening</button><p id="status" role="status"></p>
-<label>Or type what the customer said<input id="typed" type="text" autocomplete="off" enterkeyhint="go"></label>
-<button class="btn" id="ask">Get answer</button>
 <h2>Suggested answers</h2><div id="live"></div><div id="cards"><p class="sub">Answers show up here when a question or objection is heard.</p></div>
 <h2>Transcript</h2><div class="tr" id="tr"><p class="sub">Nothing yet.</p></div>
 <h2>Call notes <span class="sub" style="font-weight:400">(fills itself, you can edit)</span></h2>
@@ -121,18 +122,33 @@ async function aiAnswer(t){ if(!API_URL||API_URL.startsWith('__'))return; const 
  try{ const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t,mode}),signal:ctl.signal}); const j=await r.json(); if(!r.ok||!j.answer) throw new Error(j.error||'x'); el.querySelector('.say').textContent=j.answer; }
  catch(e){ el.querySelector('.say').textContent='AI is unavailable. Use the quick answer below.'; el.querySelector('.say').style.fontSize='15px'; }
  finally{ clearTimeout(to); } }
-function setStatus(s){$('#status').textContent=s}
+function setStatus(s,k){const e=$('#status');e.textContent=s;e.className=k||''}
 var wl=null;async function lockOn(){try{if('wakeLock' in navigator)wl=await navigator.wakeLock.request('screen')}catch(e){}}function lockOff(){try{wl&&wl.release()}catch(e){}wl=null}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&typeof want!=='undefined'&&want)lockOn()});
 function stop(){lockOff();want=false;on=false;try{rec&&rec.stop()}catch(e){} $('#live').textContent='';$('#mic').textContent='Start listening';$('#mic').classList.remove('on');setStatus('Mic is off.');}
-function start(){ if(!SR)return; rec=new SR(); rec.lang=lang; rec.continuous=true; rec.interimResults=true;
- rec.onresult=ev=>{let interim='';for(let i=ev.resultIndex;i<ev.results.length;i++){const r=ev.results[i]; if(r.isFinal)handle(r[0].transcript); else interim+=r[0].transcript;} $('#live').textContent=interim?'Hearing: '+interim:'';};
- rec.onerror=ev=>{const e=ev.error; if(e==='not-allowed'||e==='service-not-allowed'){fail('Microphone is blocked. Allow the mic for this site in the browser settings (lock icon in the address bar), then tap Start again. You can type meanwhile.');}
-  else if(e==='no-speech')setStatus('Listening. Nothing heard yet.'); else if(e==='audio-capture')fail('No microphone found. Type questions instead.'); else if(e==='network')setStatus('Speech service unreachable (needs internet). Type questions instead.'); else setStatus('Mic problem: '+e+'. You can type instead.');};
- rec.onend=()=>{ if(want){try{rec.start()}catch(e){fail('Mic stopped. Tap Start again.')}} };
- want=true; lockOn(); try{rec.start();on=true;$('#mic').textContent='Stop listening';$('#mic').classList.add('on');setStatus('Listening ('+(lang==='hi-IN'?'Hindi':'English India')+'). Put the call on speaker.');}catch(e){fail('Could not start the mic. Type instead.');} }
-function fail(m){want=false;on=false;$('#mic').textContent='Start listening';$('#mic').classList.remove('on');setStatus(m);}
-if(!SR){ $('#mic').disabled=true; $('#mic').textContent='Voice not supported here'; $('#mic').style.opacity=.5; setStatus('This browser has no speech recognition. Open this page in Chrome. Typing below works.'); } else setStatus('Mic is off. Tap Start listening.');
+let wd=null,ends=[];
+function fail(m){clearTimeout(wd);want=false;on=false;lockOff();try{rec&&rec.abort()}catch(e){} $('#mic').textContent='Start listening';$('#mic').classList.remove('on');setStatus(m,'err');}
+async function start(){
+ if(!SR){fail('This browser cannot listen. Type the question in the box above.');return;}
+ setStatus('Asking for microphone permission. If a popup appears, tap Allow.','wait');
+ try{ if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){ const st=await navigator.mediaDevices.getUserMedia({audio:true}); st.getTracks().forEach(t=>t.stop()); } }
+ catch(e){ const n=e&&e.name; fail(n==='NotAllowedError'||n==='SecurityError'?'Microphone is blocked. Tap the lock icon next to the web address, set Microphone to Allow, reload, then tap Start again. Android: Settings > Apps > Chrome > Permissions > Microphone must also be allowed. You can type meanwhile.':n==='NotFoundError'?'No microphone found. Type questions in the box above.':'Could not open the microphone ('+(n||'error')+'). Type questions in the box above.'); return; }
+ rec=new SR(); rec.lang=lang; rec.continuous=true; rec.interimResults=true; ends=[];
+ rec.onstart=()=>{clearTimeout(wd);setStatus('Listening ('+(lang==='hi-IN'?'Hindi':'English India')+'). Say something, or put the call on speaker.','ok');};
+ rec.onspeechstart=()=>setStatus('Hearing you...','ok');
+ rec.onresult=ev=>{let interim='';for(let i=ev.resultIndex;i<ev.results.length;i++){const r=ev.results[i]; if(r.isFinal)handle(r[0].transcript); else interim+=r[0].transcript;} $('#live').textContent=interim?'Hearing: '+interim:''; if(on)setStatus('Listening. Last words are in the transcript below.','ok');};
+ rec.onerror=ev=>{const e=ev.error; if(e==='not-allowed'||e==='service-not-allowed'){fail('Speech recognition is blocked in this browser or app. Open the link in Chrome, allow the microphone, or type in the box above.');}
+  else if(e==='no-speech')setStatus('Listening. Nothing heard yet. Is the call on speaker and loud?','wait'); else if(e==='audio-capture')fail('No microphone found. Type questions in the box above.'); else if(e==='network')fail('Speech service unreachable (needs internet). Type questions in the box above.'); else if(e==='aborted'){} else setStatus('Mic problem: '+e+'. You can type instead.','err');};
+ rec.onend=()=>{ if(!want)return; const t=Date.now(); ends=ends.filter(x=>t-x<6000); ends.push(t); if(ends.length>=4){fail('The mic keeps stopping on this phone or browser. Type questions in the box above, or open the page in Chrome.');return;} try{rec.start()}catch(e){fail('Mic stopped. Tap Start again.')} };
+ want=true; lockOn(); try{rec.start();on=true;$('#mic').textContent='Stop listening';$('#mic').classList.add('on');setStatus('Starting the mic...','wait');
+  wd=setTimeout(()=>{ if(on&&$('#status').className!=='ok')fail('The mic did not start after 6 seconds. This browser may not support voice. Type questions in the box above, or open this page in Chrome.'); },6000);
+ }catch(e){fail('Could not start the mic ('+(e&&e.name||'error')+'). Type questions in the box above.');} }
+window.addEventListener('error',e=>setStatus('Page error: '+e.message+'. Type questions in the box above.','err'));
+const UA=navigator.userAgent, URLX='https://alonerider-pixel.github.io/copilot/v2/';
+const inapp=/FBAN|FBAV|Instagram|WhatsApp|Line\/|Snapchat|; wv\)|GSA\/|MiuiBrowser|UCBrowser|SamsungBrowser/i.test(UA)&&!/Chrome\/[\d.]+ Mobile Safari\/[\d.]+$/.test(UA)||/FBAN|FBAV|Instagram|WhatsApp|; wv\)/i.test(UA);
+const ios=/iPhone|iPad|iPod/i.test(UA);
+if(inapp||ios||!SR){ const box=$('#inapp'); box.style.display='block'; box.innerHTML='<b>'+(ios?'iPhone note':'Voice may not work in this browser')+'</b><br>'+(ios?'Safari on iPhone often blocks live listening. Typing always works.':'Links opened inside WhatsApp, Instagram or other apps usually block the mic. Open it in Chrome.')+'<a class="btn" style="display:block;text-align:center;text-decoration:none" href="intent://alonerider-pixel.github.io/copilot/v2/#Intent;scheme=https;package=com.android.chrome;end">Open in Chrome (Android)</a><button class="btn" id="cplink">Copy link</button>'; $('#cplink').onclick=async()=>{try{await navigator.clipboard.writeText(URLX);$('#cplink').textContent='Copied. Paste it in Chrome.'}catch(e){$('#cplink').textContent=URLX}}; }
+if(!SR){ $('#mic').textContent='Voice not supported here'; $('#mic').style.opacity=.6; setStatus('This browser has no speech recognition, so the mic button cannot work. Type in the box above, or open this page in Chrome.','err'); } else setStatus('Mic is off. Tap Start listening, or type above.');
 $('#mic').onclick=()=>on?stop():start();
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('on',x===b));});
 document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{lang=b.dataset.lang;document.querySelectorAll('[data-lang]').forEach(x=>x.classList.toggle('on',x===b)); if(on){stop();setStatus('Language changed. Tap Start listening.');}});
