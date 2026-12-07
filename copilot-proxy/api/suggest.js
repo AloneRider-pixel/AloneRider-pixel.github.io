@@ -28,7 +28,7 @@ export default async function handler(req, res) {
   const text = String((body && body.text) || '').slice(0, 300).trim(); const mode = body && body.mode === 'hotel' ? 'hotel' : 'school';
   if (!text) return res.status(400).json({ error: 'empty' });
   const key = process.env.GEMINI_API_KEY; if (!key) return res.status(500).json({ error: 'not configured' });
-  const models = [process.env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-flash-latest'].filter(Boolean);
+  const models = [process.env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-flash-latest'].filter(Boolean);
   let lastErr = '';
   for (const m of models) {
     try {
@@ -36,7 +36,7 @@ export default async function handler(req, res) {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({ systemInstruction: { parts: [{ text: FACTS }] },
           contents: [{ role: 'user', parts: [{ text: `Customer type: ${mode}. The customer said: "${text}"\nWrite what the caller should say next.` }] }],
-          generationConfig: { temperature: 0.2, maxOutputTokens: 500 } }), signal: AbortSignal.timeout(6000) });
+          generationConfig: { temperature: 0.2, maxOutputTokens: 300, thinkingConfig: { thinkingLevel: 'minimal' } } }), signal: AbortSignal.timeout(8000) });
       if (!r.ok) { let t=''; try{t=(await r.text()).slice(0,200)}catch(e){} lastErr += m + ' ' + r.status + ' ' + t.replace(/\s+/g,' ').slice(0,90) + ' | '; continue; }
       const j = await r.json(); const a = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts.map(p => p.text || '').join('').trim();
       if (a) return res.status(200).json({ answer: a.slice(0, 400), model: m });
