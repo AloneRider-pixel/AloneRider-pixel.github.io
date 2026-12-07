@@ -1,0 +1,146 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Call Copilot</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#3b2c28"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Copilot"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png">
+<style>
+:root{--ink:#3b2c28;--ink2:#7a6a64;--bg:#fcfaf8;--line:#e6dfda}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px}h1{font-size:26px;margin:8px 0 2px}h2{font-size:18px;margin:22px 0 8px}
+.sub{color:var(--ink2);margin:0 0 12px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.sp{flex:1}
+.chip,.btn{font:inherit;min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--ink2)}
+.chip.on{background:var(--ink);color:var(--bg)}.btn{border-radius:12px;color:var(--ink)}
+#mic{width:100%;min-height:60px;font-size:19px;border:0;border-radius:14px;background:var(--ink);color:var(--bg);margin:8px 0}#mic.on{background:#b3261e}
+#status{font-size:14px;color:var(--ink2);margin:4px 0 12px}
+.card{border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}.card.new{border-color:var(--ink)}
+.heard{font-size:13px;color:var(--ink2)}.t{font-weight:600;margin:4px 0}.say{font-size:20px;line-height:1.4}
+#live{font-style:italic;color:var(--ink2)}.tr p{margin:4px 0;font-size:15px}.tr p.q{font-weight:600}
+label{display:grid;gap:4px;font-size:14px;color:var(--ink2);margin:10px 0}input,textarea{font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+.note{background:#f4efeb;border-radius:12px;padding:12px;font-size:14px;margin:16px 0}
+</style></head><body><main>
+<h1>Call Copilot</h1><p class="sub">Put the call on speaker. Answers appear as the customer talks.</p>
+<div class="row"><button class="chip on" data-mode="school">School</button><button class="chip" data-mode="hotel">Hotel</button><span class="sp"></span><button class="chip on" data-lang="en-IN">English</button><button class="chip" data-lang="hi-IN">Hindi</button></div>
+<button id="mic">Start listening</button><p id="status" role="status"></p>
+<label>Or type what the customer said<input id="typed" type="text" autocomplete="off" enterkeyhint="go"></label>
+<button class="btn" id="ask">Get answer</button>
+<h2>Suggested answers</h2><div id="live"></div><div id="cards"><p class="sub">Answers show up here when a question or objection is heard.</p></div>
+<h2>Transcript</h2><div class="tr" id="tr"><p class="sub">Nothing yet.</p></div>
+<h2>Call notes <span class="sub" style="font-weight:400">(fills itself, you can edit)</span></h2>
+<div class="row"><button class="chip on" data-kind="school">School</button><button class="chip" data-kind="hotel">Hotel</button></div>
+<div id="form"></div>
+<div class="row"><button class="btn" id="copy">Copy summary</button><button class="btn" id="clear">New call (clears)</button></div><p id="copied" class="sub"></p>
+<p class="note">Facts come only from mpailabs.com/products/punyora. Unknowns say "I'll check and confirm". Voice recognition uses your browser's speech service (Chrome sends audio to Google) and needs internet. Matching runs on this page. Notes stay on this phone. Nothing is sent to anyone.</p>
+</main><script>
+const U = "I'll check and confirm";
+const KB = [
+  { id: 'what', kind: 'question', mode: 'all', title: 'What is it?', say: 'Punyora AI answers your business calls, website chat and WhatsApp messages with AI. It captures the lead and books the appointment in your calendar.', kw: ['what is punyora', 'what is this', 'what is it', 'what does it do', 'what do you', 'kya hai', 'kya karta', 'tell me about', 'about punyora', 'who are you', 'kaun', 'explain', 'samjha', 'kis baare'] },
+  { id: 'price', kind: 'question', mode: 'all', title: 'Price / cost', say: `There is no fixed price I can quote. It depends on your calls and channels. Mohit covers pricing in the free demo. ${U} on any number.`, kw: ['price', 'your fee', 'cost', 'charge', 'fees for', 'how much', 'kitna', 'kitne', 'paisa', 'paise', 'rate', 'rupee', 'rs ', 'expensive', 'mehenga', 'mehnga', 'budget', 'plan', 'quote', 'kharcha', 'daam', 'subscription', 'pay'] },
+  { id: 'security', kind: 'question', mode: 'all', title: 'Data safety', say: `Their site says SOC2-aligned, TLS 1.3 and a zero data retention privacy mode. I won't say certified. For details, ${U} in writing.`, kw: ['secur', 'safe', 'privacy', 'private', 'data', 'confidential', 'soc', 'encrypt', 'leak', 'surakshit', 'suraksha', 'gdpr', 'dpdp', 'protect'] },
+  { id: 'hindi', kind: 'question', mode: 'all', title: 'Hindi / languages', say: `Yes. The site says English, Hindi and regional accents. We can test your language in the demo. For a specific regional language, ${U}.`, kw: ['hindi', 'language', 'bhasha', 'punjabi', 'tamil', 'marathi', 'gujarati', 'bengali', 'accent', 'regional', 'english', 'local'] },
+  { id: 'demo', kind: 'question', mode: 'all', title: 'Demo / how to start', say: 'Book the free 30-minute demo. An MP AI Labs engineer sets up a live simulation for your business, with phone, web chat and WhatsApp. When suits you?', kw: ['demo', 'trial', 'try', 'start', 'onboard', 'next step', 'how do we', 'kaise shuru', 'sign up', 'test', 'dekhna', 'dikhao', 'show me', 'meeting', 'schedule'] },
+  { id: 'pilot', kind: 'question', mode: 'all', title: 'Who else uses it?', say: 'It is in private pilot right now. I cannot name customers or quote results. The free demo shows it working live.', kw: ['who else', 'other customers', 'client', 'reference', 'case study', 'result', 'proof', 'kaun use', 'already use', 'pilot', 'live hai', 'track record', 'testimonial', 'experience'] },
+  { id: 'setup', kind: 'question', mode: 'all', title: 'Setup time', say: `Setup time is not published. ${U}.`, kw: ['how long', 'setup', 'set up', 'install', 'kitna time', 'kitne din', 'timeline', 'implement', 'integrat time', 'go live'] },
+  { id: 'human', kind: 'question', mode: 'all', title: 'Human handover', say: 'Yes. It can hand the call to your staff when needed, and it escalates to a person.', kw: ['human', 'staff', 'person', 'insaan', 'transfer', 'escalat', 'receptionist', 'replace', 'job', 'employee', 'handover', 'agent'] },
+  { id: 'number', kind: 'question', mode: 'all', title: 'Our phone number', say: `It works with Twilio, SIP and Exotel lines. Whether your current number connects, ${U} with the engineers.`, kw: ['our number', 'existing number', 'phone number', 'my number', 'sim', 'landline', 'telephony', 'exotel', 'twilio', 'toll free', 'line', 'number kaise'] },
+  { id: 'crm', kind: 'question', mode: 'all', title: 'CRM / calendar', say: 'It syncs with Google Calendar, Outlook, HubSpot, Zoho and Salesforce, and supports webhooks. For other software, ' + U + '.', kw: ['crm', 'calendar', 'google', 'outlook', 'zoho', 'hubspot', 'salesforce', 'software', 'erp', 'excel', 'sheet', 'integrat', 'connect with', 'tally'] },
+  { id: 'whatsapp', kind: 'question', mode: 'all', title: 'WhatsApp', say: 'It uses the official Meta WhatsApp Cloud API for replies, booking confirmations and follow-ups.', kw: ['whatsapp', 'watsapp', 'message', 'msg', 'confirmation', 'follow up', 'follow-up', 'reminder'] },
+  { id: 'chatbot', kind: 'question', mode: 'all', title: 'Website chatbot', say: 'The chatbot answers from your own documents and FAQs, captures name and number, and books a meeting in your calendar. It only knows what you give it.', kw: ['website', 'chatbot', 'chat bot', 'web chat', 'site', 'widget', 'faq', 'bot'] },
+  { id: 'voice', kind: 'question', mode: 'all', title: 'Voice quality', say: 'The voice agent answers on the first ring, handles interruptions, and the site says response time is under 450 milliseconds. Best to hear it in the demo.', kw: ['voice', 'robot', 'sounds', 'natural', 'awaz', 'bolta', 'speak', 'quality', 'latency', 'fast', 'interrupt', 'human like', 'real person'] },
+  { id: 'night', kind: 'question', mode: 'all', title: 'After hours / missed calls', say: 'It answers 24/7 with no hold time, so calls are not missed at night or when the line is busy.', kw: ['night', 'after hours', 'after-hours', 'raat', 'holiday', 'sunday', 'busy', 'miss', 'peak', 'weekend', '24', 'hold'] },
+  { id: 'adm', kind: 'question', mode: 'school', title: 'Admission enquiries', say: 'It answers parents from your own admission documents and captures the parent name and number. It only knows what you load into it.', kw: ['admission', 'enrol', 'enroll', 'parent', 'class', 'seat', 'prospectus', 'application', 'bachche', 'bacche', 'child', 'student'] },
+  { id: 'fee', kind: 'question', mode: 'school', title: 'Fee / campus visit calls', say: 'It can answer fee questions from the fee details you give it, and book a campus visit into your calendar. It will not invent fees.', kw: ['fee', 'fees', 'visit', 'campus', 'tour', 'school fee', 'tuition', 'transport'] },
+  { id: 'kids', kind: 'question', mode: 'school', title: "Children's data", say: `For children's data rules, ${U}. The site lists SOC2-aligned and TLS 1.3.`, kw: ['child data', 'children', 'minor', 'student data', 'kids'] },
+  { id: 'room', kind: 'question', mode: 'hotel', title: 'Room enquiries / booking', say: `It answers room questions from your documents and books calls or appointments in your calendar. Booking rooms directly in your booking system is not on the site. ${U}.`, kw: ['room', 'booking', 'reservation', 'stay', 'check in', 'check-in', 'tariff', 'guest', 'availability', 'ota', 'makemytrip', 'booking.com', 'kamra'] },
+  { id: 'hotellang', kind: 'question', mode: 'hotel', title: 'Foreign guests / languages', say: `The site lists English, Hindi and regional accents. Other languages: ${U}.`, kw: ['foreign', 'tourist', 'international', 'other language', 'spanish', 'french', 'german', 'arabic'] },
+  { id: 'o-have', kind: 'objection', mode: 'all', title: 'We already have staff', say: 'It does not replace anyone. It covers after hours, busy lines and repeat questions, and passes calls to your staff when needed.', kw: ['already have', 'we have staff', 'receptionist hai', 'hamare paas', 'our staff', 'manage', 'handled', 'sab ho jata', 'do ourselves', 'no need'] },
+  { id: 'o-ai', kind: 'objection', mode: 'all', title: 'AI sounds robotic / unreliable', say: 'Fair concern. That is why the demo is a live call, so you judge it by ear. It answers from your own documents, so it stays on your facts.', kw: ['robotic', 'not trust', "don't trust", 'bharosa', 'galat', 'mistake', 'wrong answer', 'ai pe', 'reliable', 'hallucin', 'customers will not', 'pasand nahi'] },
+  { id: 'o-notint', kind: 'objection', mode: 'all', title: 'Not interested', say: 'No problem, thank you for your time. May I check back in a few weeks? I will not take more of your time now.', kw: ['not interested', 'no interest', 'interested nahi', 'nahi chahiye', 'not required', 'zaroorat nahi', 'dont call', "don't call", 'remove', 'stop calling', 'no thanks', 'no thank'] },
+  { id: 'o-busy', kind: 'objection', mode: 'all', title: 'Busy / call later', say: 'Of course. What time is better today or tomorrow? It will take two minutes. I will note it down.', kw: ['busy', 'call later', 'baad mein', 'baad me', 'abhi nahi', 'not now', 'later', 'time nahi', 'meeting mein', 'driving', 'in a meeting'] },
+  { id: 'o-email', kind: 'objection', mode: 'all', title: 'Send details on email', say: 'Sure. What is the best email? I will pass your request to the MP AI Labs team. Could we also pick a demo time?', kw: ['send details', 'email', 'mail', 'whatsapp me', 'send me', 'bhej do', 'bhejo', 'brochure', 'deck', 'pdf', 'details bhej'] },
+  { id: 'o-decide', kind: 'objection', mode: 'all', title: 'Not the decision maker', say: 'Understood. Who decides on this, and when is a good time to reach them? I can speak to them or share a demo link through the team.', kw: ['not the owner', 'owner se', 'principal sir', 'management decides', 'boss', 'manager se', 'mujhe nahi pata', 'i am not', 'decide karenge', 'sir se baat', 'talk to my', 'trustee', 'director'] },
+];
+const FALLBACK = "That is not something I have confirmed. Say: \"I'll check and confirm, and come back to you.\" Note the question.";
+const QW = ['what', 'how', 'why', 'when', 'where', 'who', 'can ', 'is ', 'are ', 'do ', 'did ', 'have you', 'any ', 'do you', 'does ', 'is it', 'are you', 'will ', 'could', 'kya', 'kaise', 'kitna', 'kitne', 'kab', 'kyun', 'kaun', 'kahan', 'batao', 'bataiye', '?'];
+function isQuestion(t) { const s = ' ' + t.toLowerCase(); return QW.some(w => s.includes(w.startsWith(' ') ? w : ' ' + w) || s.includes(w) && w === '?') || /\b(hai|hain|hoga|sakta|sakte|milega)\s*$/.test(s.trim()); }
+function match(text, mode) {
+  const s = ' ' + text.toLowerCase().replace(/[^\p{L}\p{N}\s.-]/gu, ' ') + ' ';
+  const out = [];
+  for (const e of KB) {
+    if (e.mode !== 'all' && e.mode !== mode) continue;
+    let sc = 0;
+    for (const k of e.kw) if (s.includes(k.length <= 3 ? ' ' + k + ' ' : k)) sc += 1 + k.length / 10;
+    if (e.mode === mode) sc *= 1.2;
+    if (e.kind === 'objection') sc *= 1.3;
+    if (sc > 0) out.push({ e, score: sc });
+  }
+  return out.sort((a, b) => b.score - a.score);
+}
+const has = (s, ws) => ws.some(w => s.includes(w));
+function extract(all) {
+  const s = ' ' + all.toLowerCase() + ' ';
+  const a = {};
+  if (has(s, ['not interested', 'nahi chahiye', 'no thanks', 'no need'])) a.interest = 'cold';
+  else if (has(s, ['book a', 'book the', 'book it', 'schedule', 'demo', 'sounds good', 'let us do', "let's do", 'ok done', 'haan karte', 'theek hai', 'send details', 'interested'])) a.interest = has(s, ['book a', 'book the', 'book it', 'schedule', 'let us do', "let's do", 'theek hai', 'haan karte']) ? 'hot' : 'warm';
+  const needs = [];
+  if (has(s, ['voice', 'call', 'phone', 'receptionist'])) needs.push('voice');
+  if (has(s, ['website', 'chatbot', 'web chat', 'site'])) needs.push('website chatbot');
+  if (has(s, ['whatsapp', 'watsapp'])) needs.push('WhatsApp');
+  if (needs.length) a.needs = needs.join(', ');
+  const m = s.match(/\b(principal|owner|manager|general manager|gm|director|trustee|chairman|management|admin head|accountant|boss|md|ceo)\b/);
+  if (m) a.decider = m[1];
+  if (has(s, ['demo'])) a.next = 'Book free demo';
+  else if (has(s, ['send details', 'email', 'mail me', 'brochure'])) a.next = 'Send details by email (via MP AI Labs team)';
+  else if (has(s, ['call later', 'call back', 'baad mein', 'baad me'])) a.next = 'Call back';
+  const d = s.match(/\b(today|tomorrow|day after tomorrow|next week|next month|kal|parso|aaj|monday|tuesday|wednesday|thursday|friday|saturday|sunday|somvar|mangalvar|budhvar|guruvar|shukravar|shanivar|ravivar)\b(?:[^.?!]{0,25}\b(\d{1,2}(?::\d{2})?\s?(?:am|pm|baje)?)\b)?/);
+  const d2 = s.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/);
+  if (d2) a.follow = d2[0].trim();
+  else if (d) a.follow = d[0].trim();
+  return a;
+}
+
+const API_URL = 'https://punyora-copilot-proxy.vercel.app/api/suggest';
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const $ = s => document.querySelector(s);
+let mode='school', lang='en-IN', on=false, want=false, rec=null, all='', id=0;
+const edited=new Set(); const KEY='copilot-v1';
+const fields=[['name','Business name'],['phone','Person and number'],['interest','Interest (hot / warm / cold)'],['needs','Needs'],['decider','Decision maker'],['next','Next step'],['follow','Follow-up date'],['notes','Notes']];
+let f={kind:'school',name:'',phone:'',interest:'',needs:'',decider:'',next:'',follow:'',notes:''}; let lines=[];
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null'); if(s){f=Object.assign(f,s.f||{});lines=s.lines||[];all=s.all||'';(s.ed||[]).forEach(k=>edited.add(k));}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({f,lines:lines.slice(-60),all:all.slice(-4000),ed:[...edited]}))}catch(e){}}
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function renderForm(){ $('#form').innerHTML=fields.map(([k,l])=>`<label>${l}${k==='notes'||k==='needs'?`<textarea rows="2" data-k="${k}">${esc(f[k])}</textarea>`:`<input data-k="${k}" value="${esc(f[k])}">`}</label>`).join('');
+ document.querySelectorAll('#form [data-k]').forEach(el=>el.oninput=()=>{f[el.dataset.k]=el.value;edited.add(el.dataset.k);save();});
+ document.querySelectorAll('[data-kind]').forEach(b=>b.classList.toggle('on',b.dataset.kind===f.kind)); }
+function renderTr(){ $('#tr').innerHTML=lines.length?lines.slice().reverse().map(l=>`<p class="${l.q?'q':''}">${l.q?'Q: ':''}${esc(l.text)}</p>`).join(''):'<p class="sub">Nothing yet.</p>'; }
+function addCards(items){ const box=$('#cards'); if(box.querySelector('.sub')) box.innerHTML=''; const html=items.map(c=>`<div class="card new"><div class="heard">Heard: "${esc(c.heard)}"</div><div class="t">${c.e?esc(c.e.title)+(c.e.kind==='objection'?' (objection)':''):'No match'}</div><div class="say">${esc(c.e?c.e.say:FALLBACK)}</div></div>`).join('');
+ box.querySelectorAll('.new').forEach(e=>e.classList.remove('new')); box.insertAdjacentHTML('afterbegin',html); while(box.children.length>8)box.lastChild.remove(); }
+function handle(text){ const t=text.trim(); if(!t)return; const ms=match(t,mode); const q=isQuestion(t)||ms.some(m=>m.e.kind==='objection');
+ lines.push({text:t,q}); all+=' '+t;
+ if(ms.length&&(q||ms[0].score>=1.5)) addCards(ms.slice(0,2).map(m=>({heard:t,e:m.e}))); else if(q) addCards([{heard:t,e:null}]);
+ const a=extract(all); let ch=false; ['interest','needs','decider','next','follow'].forEach(k=>{ if(a[k]&&!edited.has(k)&&f[k]!==a[k]){f[k]=a[k];ch=true;}});
+ renderTr(); if(ch)renderForm(); save(); if(q) aiAnswer(t); }
+async function aiAnswer(t){ if(!API_URL||API_URL.startsWith('__'))return; const box=$('#cards'); if(box.querySelector('.sub')) box.innerHTML='';
+ const el=document.createElement('div'); el.className='card new ai'; el.innerHTML='<div class="heard">AI suggestion for: "'+esc(t)+'"</div><div class="t">AI answer</div><div class="say">Thinking...</div>'; box.insertBefore(el,box.firstChild);
+ const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),7000);
+ try{ const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t,mode}),signal:ctl.signal}); const j=await r.json(); if(!r.ok||!j.answer) throw new Error(j.error||'x'); el.querySelector('.say').textContent=j.answer; }
+ catch(e){ el.querySelector('.say').textContent='AI is unavailable. Use the quick answer below.'; el.querySelector('.say').style.fontSize='15px'; }
+ finally{ clearTimeout(to); } }
+function setStatus(s){$('#status').textContent=s}
+var wl=null;async function lockOn(){try{if('wakeLock' in navigator)wl=await navigator.wakeLock.request('screen')}catch(e){}}function lockOff(){try{wl&&wl.release()}catch(e){}wl=null}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&typeof want!=='undefined'&&want)lockOn()});
+function stop(){lockOff();want=false;on=false;try{rec&&rec.stop()}catch(e){} $('#live').textContent='';$('#mic').textContent='Start listening';$('#mic').classList.remove('on');setStatus('Mic is off.');}
+function start(){ if(!SR)return; rec=new SR(); rec.lang=lang; rec.continuous=true; rec.interimResults=true;
+ rec.onresult=ev=>{let interim='';for(let i=ev.resultIndex;i<ev.results.length;i++){const r=ev.results[i]; if(r.isFinal)handle(r[0].transcript); else interim+=r[0].transcript;} $('#live').textContent=interim?'Hearing: '+interim:'';};
+ rec.onerror=ev=>{const e=ev.error; if(e==='not-allowed'||e==='service-not-allowed'){fail('Microphone is blocked. Allow the mic for this site in the browser settings (lock icon in the address bar), then tap Start again. You can type meanwhile.');}
+  else if(e==='no-speech')setStatus('Listening. Nothing heard yet.'); else if(e==='audio-capture')fail('No microphone found. Type questions instead.'); else if(e==='network')setStatus('Speech service unreachable (needs internet). Type questions instead.'); else setStatus('Mic problem: '+e+'. You can type instead.');};
+ rec.onend=()=>{ if(want){try{rec.start()}catch(e){fail('Mic stopped. Tap Start again.')}} };
+ want=true; lockOn(); try{rec.start();on=true;$('#mic').textContent='Stop listening';$('#mic').classList.add('on');setStatus('Listening ('+(lang==='hi-IN'?'Hindi':'English India')+'). Put the call on speaker.');}catch(e){fail('Could not start the mic. Type instead.');} }
+function fail(m){want=false;on=false;$('#mic').textContent='Start listening';$('#mic').classList.remove('on');setStatus(m);}
+if(!SR){ $('#mic').disabled=true; $('#mic').textContent='Voice not supported here'; $('#mic').style.opacity=.5; setStatus('This browser has no speech recognition. Open this page in Chrome. Typing below works.'); } else setStatus('Mic is off. Tap Start listening.');
+$('#mic').onclick=()=>on?stop():start();
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('on',x===b));});
+document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{lang=b.dataset.lang;document.querySelectorAll('[data-lang]').forEach(x=>x.classList.toggle('on',x===b)); if(on){stop();setStatus('Language changed. Tap Start listening.');}});
+document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{f.kind=b.dataset.kind;save();renderForm();});
+const go=()=>{handle($('#typed').value);$('#typed').value='';}; $('#ask').onclick=go; $('#typed').onkeydown=e=>{if(e.key==='Enter')go();};
+const summary=()=>[`Punyora call: ${f.name||'(no name)'} (${f.kind})`,`Contact: ${f.phone||'-'}`,`Interest: ${f.interest||'-'}`,`Needs: ${f.needs||'-'}`,`Decision maker: ${f.decider||'-'}`,`Next step: ${f.next||'-'}`,`Follow-up: ${f.follow||'-'}`,`Notes: ${f.notes||'-'}`,'','Questions asked:',...lines.filter(l=>l.q).map(l=>'- '+l.text)].join('\n');
+$('#copy').onclick=async()=>{const t=summary(); try{await navigator.clipboard.writeText(t);$('#copied').textContent='Copied. Paste it into WhatsApp.';}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){} ta.remove();$('#copied').textContent=ok?'Copied. Paste it into WhatsApp.':'Copy blocked. Select the notes and copy by hand.';}};
+$('#clear').onclick=()=>{ if($('#clear').dataset.arm){lines=[];all='';edited.clear();f={kind:f.kind,name:'',phone:'',interest:'',needs:'',decider:'',next:'',follow:'',notes:''};$('#cards').innerHTML='<p class="sub">Answers show up here when a question or objection is heard.</p>';$('#clear').textContent='New call (clears)';delete $('#clear').dataset.arm;renderForm();renderTr();save();} else {$('#clear').dataset.arm=1;$('#clear').textContent='Tap again to clear';} };
+renderForm();renderTr();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
