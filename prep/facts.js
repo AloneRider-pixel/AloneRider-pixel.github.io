@@ -1,6 +1,6 @@
 // Meeting Assistant fact base. Practice persona only: generic placeholder, no real personal data.
 // mode: interview | client | all (all = shown in every mode)
-const FACTS = [
+let FACTS = [
 // ---------- ALL MODES ----------
 {id:'intro', mode:'all', title:'Tell me about yourself', say:`I am Rahul Sharma, a software engineer from Jaipur, Rajasthan. I did my B.Tech in CSE from a state engineering college, 2021 to 2025. I have about a year of experience: a software engineer internship at Acme Tech Services, then I built TradeWise, a stock tracking app, with friends, where I was the backend engineer. My core stack is Python, FastAPI, PostgreSQL, Redis and Docker, and I work hands-on with RAG and agent frameworks.`, kw:['tell me about yourself','introduce yourself','about you','your introduction','introduce','who are you','apne baare','about urself','walk me through your background','your background']},
 {id:'exp-years', mode:'all', title:'Total experience', say:`About 12 to 14 months in total: a 6-month software engineer internship at Acme Tech Services, and then TradeWise as founder and backend engineer. Both were remote.`, kw:['experience','how many years','years of experience','total experience','kitna experience','work experience','exp in','worked before','fresher or experienced']},
@@ -48,4 +48,4 @@ const FACTS = [
 {id:'c-why-me', mode:'client', title:'Why this approach', say:`Two decisions I stand by: answers come only from the client own data, never from model memory, so the bot cannot invent prices or facts; and unknown questions get I do not know plus human handover, which is what makes a business trust it with real customers.`, kw:['why this','why did you','approach','decision','kyun','your thinking','philosophy','why this way','choices']},
 {id:'c-code-status', mode:'client', title:'Where the code is', say:`My work is a standalone scaffold, built fresh from the spec. I have changed nothing in the client repo; I do not have access yet. Once I get repo access I will merge it properly with the existing code, not force-push over anything.`, kw:['code','repo','github','where is','merge','push','access','repository','code kahan']},
 ];
-const FALLBACK = `No confirmed fact for this one. Safe to say: "I will check and confirm, and get back to you."`;
+let FALLBACK = `No confirmed fact for this one. Safe to say: "I will check and confirm, and get back to you."`;

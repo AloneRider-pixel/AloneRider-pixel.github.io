@@ -32,6 +32,11 @@ details.prep summary{cursor:pointer;font-weight:600}
 <h1>Meeting Assistant</h1>
 <p class="sub">Live listen or type. Short answer you can say, from your true facts only.</p>
 <div class="row"><span class="lbl">Meeting</span><select id="preset" style="flex:1"></select></div>
+<div class="row"><span class="lbl">My facts</span>
+ <input type="file" id="myfacts" accept=".js,.txt" style="display:none" onchange="__loadMyFacts(this)">
+ <button class="btn" onclick="document.getElementById('myfacts').click()">Load my facts file</button>
+ <button class="btn" onclick="__clearMyFacts()">Remove</button>
+ <span id="myfactsst" class="note" style="margin:0">Optional: load your real facts from a file on this device. Nothing is uploaded.</span></div>
 <details class="prep" id="prep"><summary>Meeting prep: company and job notes</summary>
 <div class="row"><input type="text" id="co" placeholder="Company / meeting name"></div>
 <textarea id="jd" placeholder="Paste the JD, company facts, interviewer name, topics. Only used to tailor answers. It is never treated as facts about you." style="min-height:110px"></textarea>
@@ -57,6 +62,18 @@ details.prep summary{cursor:pointer;font-weight:600}
 <p class="note">Answers are written by AI using only your confirmed facts (resume and projects). Meeting prep only tailors the answer, it is never used as a fact about you. Anything unknown gets "I will check and confirm". No internet falls back to saved answers. Live listen uses your browser speech service (Chrome on Mac or Android) and needs internet. Everything is saved only on this device.</p>
 </main>
 <script src="facts.js"></script>
+<script>
+/* Private facts: optionally load real facts from a file on this device. Nothing is uploaded; the file text is kept only in this browser. */
+(function(){
+ function applySaved(){try{var s=localStorage.getItem('my_facts_js');if(s){eval(s);window.__myFacts=true;}}catch(e){}}
+ applySaved();
+ window.__loadMyFacts=function(input){var f=input.files&&input.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{localStorage.setItem('my_facts_js',r.result);eval(r.result);window.__myFacts=true;mark();}catch(err){alert('Could not read that file.');}};r.readAsText(f);};
+ window.__clearMyFacts=function(){localStorage.removeItem('my_facts_js');location.reload();};
+ function mark(){var st=document.getElementById('myfactsst');if(st)st.textContent=window.__myFacts?'Your facts are loaded. They never leave this device.':'No personal facts loaded. Using the generic practice persona.';}
+ document.addEventListener('DOMContentLoaded',mark);
+})();
+</script>
+
 <script>
 const API_URL='https://meeting-assist-proxy.vercel.app/api/assist';
 const $=id=>document.getElementById(id);
