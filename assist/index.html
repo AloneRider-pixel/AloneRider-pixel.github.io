@@ -1,0 +1,173 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Meeting Assistant</title><meta name="theme-color" content="#3b2c28"><style>
+:root{--ink:#3b2c28;--ink2:#7a6a64;--bg:#fcfaf8;--line:#e6dfda;--ai:#eaf3ec;--acc:#d9622b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:680px;margin:0 auto;padding:16px}
+h1{font-size:26px;margin:8px 0 2px}.sub{color:var(--ink2);margin:0 0 12px;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.sp{flex:1}
+.lbl{font-size:12px;color:var(--ink2);text-transform:uppercase;letter-spacing:.05em;min-width:62px}
+.chip{font:inherit;min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--ink2);cursor:pointer}
+.chip.on{background:var(--ink);color:var(--bg)}
+.askbox{border:2px solid var(--ink);border-radius:14px;padding:10px 12px 12px;margin:12px 0}
+textarea,select,input[type=text]{width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+textarea{min-height:64px;resize:vertical}
+.btn{font:inherit;min-height:48px;padding:8px 16px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);cursor:pointer}
+.btn.big{width:100%;border:0;background:var(--ink);color:var(--bg);font-size:18px;margin-top:8px}
+.btn.live{border-color:var(--acc);color:var(--acc);font-weight:600}
+.btn.live.on{background:var(--acc);color:#fff}
+#status{font-size:14px;color:var(--ink2);min-height:18px;margin:2px 0 6px}
+#heard{font-size:15px;color:var(--ink2);font-style:italic;min-height:22px;margin:4px 0}
+.card{border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0;background:#fff}
+.card.ai{background:var(--ai)}
+.t{font-weight:600;margin:0 0 4px;font-size:14px;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em}
+.say{font-size:20px;line-height:1.45;margin:0 0 10px;white-space:pre-wrap}
+.copy{float:right}
+.q{color:var(--ink2);font-size:13px;margin:0 0 6px;font-style:italic}
+.note{font-size:13px;color:var(--ink2);margin-top:18px;line-height:1.5}
+.hist details{margin:6px 0;font-size:14px}.hist .a{margin:4px 0 8px 12px;white-space:pre-wrap}
+details.prep{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:10px 0;background:#fff}
+details.prep summary{cursor:pointer;font-weight:600}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#bbb;margin-right:6px}.dot.on{background:#d33;animation:p 1s infinite}
+@keyframes p{50%{opacity:.3}}
+</style></head><body><main>
+<h1>Meeting Assistant</h1>
+<p class="sub">Live listen or type. Short answer you can say, from your true facts only.</p>
+<div class="row"><span class="lbl">Meeting</span><select id="preset" style="flex:1"></select></div>
+<details class="prep" id="prep"><summary>Meeting prep: company and job notes</summary>
+<div class="row"><input type="text" id="co" placeholder="Company / meeting name"></div>
+<textarea id="jd" placeholder="Paste the JD, company facts, interviewer name, topics. Only used to tailor answers. It is never treated as facts about you." style="min-height:110px"></textarea>
+<div class="row"><button class="btn" id="saveprep">Save prep</button><span id="prepst" class="note" style="margin:0"></span></div></details>
+<div class="row"><span class="lbl">Mode</span>
+<button class="chip on" data-mode="interview">Interview</button>
+<button class="chip" data-mode="client">Client</button>
+<button class="chip" data-mode="general">General</button></div>
+<div class="row"><span class="lbl">Length</span>
+<button class="chip on" data-len="short">Short</button><button class="chip" data-len="long">Long</button>
+<span class="lbl" style="margin-left:8px">Speak</span>
+<button class="chip on" data-lang="en">English</button><button class="chip" data-lang="hi">Hindi</button><button class="chip" data-lang="hn">Hinglish</button></div>
+<div class="row"><button class="btn live" id="live"><span class="dot" id="dot"></span>Live listen: off</button><span class="sp"></span><span id="status"></span></div>
+<div id="heard"></div>
+<div class="askbox">
+<textarea id="q" placeholder="Or type what they asked, e.g. tell me about yourself" autocomplete="off"></textarea>
+<button class="btn big" id="ask">Get answer</button>
+</div>
+<div id="out"></div>
+<div class="row"><span class="lbl">Saved</span><span id="cnt" class="note" style="margin:0"></span><span class="sp"></span>
+<button class="btn" id="exp">Export summary</button><button class="btn" id="newm">New meeting</button></div>
+<div class="hist" id="hist"></div>
+<p class="note">Answers are written by AI using only your confirmed facts (resume and projects). Meeting prep only tailors the answer, it is never used as a fact about you. Anything unknown gets "I will check and confirm". No internet falls back to saved answers. Live listen uses your browser speech service (Chrome on Mac or Android) and needs internet. Everything is saved only on this device.</p>
+</main>
+<script src="facts.js"></script>
+<script>
+const API_URL='https://meeting-assist-proxy.vercel.app/api/assist';
+const $=id=>document.getElementById(id);
+const q=$('q'),out=$('out'),hist=$('hist'),status=$('status'),heard=$('heard');
+const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v));}catch(e){return null;}};
+let mode=LS('ma_mode')||'interview',len=LS('ma_len')||'short',lang=LS('ma_lang')||'en';
+const PRESETS=[
+ {id:'none',label:'No meeting (general)',co:'',jd:'',mode:'interview'},
+ {id:'custom',label:'Custom meeting',co:'',jd:'',mode:'interview'}];
+let presetId=LS('ma_preset')||'none';
+const prepStore=LS('ma_prep')||{};
+function curPrep(){return prepStore[presetId]||PRESETS.find(p=>p.id===presetId)||PRESETS[0];}
+function setChips(){
+ document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('on',x.dataset.mode===mode));
+ document.querySelectorAll('[data-len]').forEach(x=>x.classList.toggle('on',x.dataset.len===len));
+ document.querySelectorAll('[data-lang]').forEach(x=>x.classList.toggle('on',x.dataset.lang===lang));}
+document.querySelectorAll('[data-mode]').forEach(c=>c.onclick=()=>{mode=c.dataset.mode;LS('ma_mode',mode);setChips();});
+document.querySelectorAll('[data-len]').forEach(c=>c.onclick=()=>{len=c.dataset.len;LS('ma_len',len);setChips();});
+document.querySelectorAll('[data-lang]').forEach(c=>c.onclick=()=>{lang=c.dataset.lang;LS('ma_lang',lang);setChips();if(listening)restartRec();});
+const ps=$('preset');PRESETS.forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.label;ps.appendChild(o);});
+function loadPrep(){const p=curPrep();ps.value=presetId;$('co').value=p.co||'';$('jd').value=p.jd||'';
+ $('prepst').textContent=(p.jd||'').trim()?'Prep loaded, answers will use it.':(presetId==='none'?'':'No notes yet. Paste the JD for sharper answers.');}
+ps.onchange=()=>{presetId=ps.value;LS('ma_preset',presetId);const p=curPrep();if(PRESETS.find(x=>x.id===presetId)&&presetId!=='none'){mode=p.mode||mode;LS('ma_mode',mode);}setChips();loadPrep();if(presetId!=='none')$('prep').open=true;};
+$('saveprep').onclick=()=>{prepStore[presetId]={...curPrep(),co:$('co').value.trim(),jd:$('jd').value.trim()};LS('ma_prep',prepStore);$('prepst').textContent='Saved.';};
+function prepText(){
+ const co=$('co').value.trim(),jd=$('jd').value.trim();if(!co&&!jd)return '';
+ return ' MEETING NOTES from the user (about the company or role only, NOT facts about the user, never claim experience from these): '+(co?co+'. ':'')+jd.slice(0,1100)+'.';}
+function norm(s){return ' '+s.toLowerCase().replace(/[^a-z0-9%\/+ ]+/g,' ').replace(/\s+/g,' ')+' ';}
+function score(f,text){let sc=0;for(const k of f.kw){const kk=k.toLowerCase();if(text.includes(kk))sc+=2*kk.split(' ').length+kk.length*0.15;}return sc;}
+function clean(s){return String(s).replace(/\s*[\u2014\u2013]\s*/g,', ').replace(/\s*--+\s*/g,', ');}
+function escapeHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+function render(title,say,ai){
+ say=clean(say);
+ const card=document.createElement('div');card.className='card'+(ai?' ai':'');
+ const p=document.createElement('p');p.className='t';p.textContent=title;
+ const s=document.createElement('p');s.className='say';s.textContent=say;
+ const b=document.createElement('button');b.className='btn copy';b.textContent='Copy';
+ b.onclick=()=>{navigator.clipboard.writeText(say).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1200);});};
+ card.appendChild(b);card.appendChild(p);card.appendChild(s);out.prepend(card);
+ while(out.children.length>3)out.removeChild(out.lastChild);return say;}
+function localAnswer(text){
+ const pool=FACTS.filter(f=>f.mode==='all'||mode==='general'||f.mode===mode);
+ const ranked=pool.map(f=>({f,sc:score(f,text)})).sort((a,b)=>b.sc-a.sc);const best=ranked[0];
+ if(best&&best.sc>=2.5)return render(best.f.title,best.f.say,false);
+ return render('Not in your fact base',FALLBACK,false);}
+function buildPrompt(raw){
+ const L={en:'English',hi:'Hindi in Devanagari script',hn:'Hinglish (Hindi written in Roman letters, mixed with English tech words)'}[lang];
+ const N=len==='short'?'Keep it to 1 or 2 short sentences I can say out loud.':'Give a fuller answer of 4 to 6 sentences, still only true facts.';
+ return 'Answer in '+L+'. '+N+' Use only my confirmed facts; if you do not know, say "I will check and confirm". No dashes.'+prepText()+' QUESTION: '+raw;}
+async function callApi(raw){
+ for(let i=0;i<2;i++){
+  try{const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),12000);
+   const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:buildPrompt(raw),mode}),signal:ctl.signal});
+   clearTimeout(t);const j=await r.json();if(r.ok&&j.answer)return j.answer;}catch(e){}
+  await new Promise(r=>setTimeout(r,700));}
+ return null;}
+let busy=false,pending=[];
+async function answer(raw,src){
+ raw=(raw||'').trim();if(!raw)return;
+ if(busy){pending.push([raw,src]);return;}
+ busy=true;$('ask').disabled=true;status.textContent='Thinking...';
+ let say,ai=false;
+ const a=await callApi(raw);
+ if(a){say=render('AI answer'+(src==='live'?' (heard live)':''),a,true);ai=true;status.textContent=listening?'Listening...':'';}
+ else{status.textContent='No internet or AI busy, using saved answers.';say=localAnswer(norm(raw));}
+ saveQA(raw,say,ai,src);
+ $('ask').disabled=false;busy=false;
+ if(pending.length){const n=pending.shift();answer(n[0],n[1]);}}
+$('ask').onclick=()=>{const v=q.value;q.value='';answer(v,'typed');};
+q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('ask').click();}});
+// ---- auto-save log
+let log=LS('ma_log')||[];
+function meetingName(){return curPrep().label||PRESETS.find(p=>p.id===presetId).label;}
+function saveQA(qq,aa,ai,src){log.push({t:new Date().toISOString(),meeting:PRESETS.find(p=>p.id===presetId).label,mode,lang,len,src,q:qq,a:aa,ai});LS('ma_log',log);drawHist();}
+function drawHist(){
+ hist.innerHTML='';$('cnt').textContent=log.length+' Q&A saved on this device';
+ log.slice().reverse().forEach(e=>{const d=document.createElement('details');
+  d.innerHTML='<summary class="q">'+escapeHtml(e.q)+'</summary><div class="a">'+escapeHtml(e.a)+'</div>';hist.appendChild(d);});}
+$('exp').onclick=()=>{
+ if(!log.length){status.textContent='Nothing saved yet.';return;}
+ const d=new Date(log[0].t);
+ let s='MEETING SUMMARY\nMeeting: '+log[0].meeting+'\nDate: '+d.toLocaleString()+'\nQuestions: '+log.length+'\n\n';
+ const follow=[];
+ log.forEach((e,i)=>{s+='Q'+(i+1)+' ['+new Date(e.t).toLocaleTimeString()+', '+e.src+']: '+e.q+'\nA: '+e.a+'\n\n';
+  if(/I will check and confirm|No confirmed fact/i.test(e.a))follow.push(e.q);});
+ s+='FOLLOW-UPS (answers that said "I will check and confirm"):\n'+(follow.length?follow.map(x=>'- '+x).join('\n'):'- none')+'\n';
+ s=clean(s);
+ const blob=new Blob([s],{type:'text/plain'}),a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);a.download='meeting-summary-'+d.toISOString().slice(0,16).replace(/[:T]/g,'-')+'.txt';document.body.appendChild(a);a.click();a.remove();
+ status.textContent='Summary downloaded.';};
+$('newm').onclick=()=>{if(log.length&&!confirm('Start a new meeting? Export the summary first. This clears the saved Q&A.'))return;log=[];LS('ma_log',log);out.innerHTML='';drawHist();};
+// ---- live listen
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,listening=false,buf='',timer=null;
+const recLang=()=>lang==='hi'?'hi-IN':'en-IN';
+function flush(){clearTimeout(timer);const t=buf.trim();buf='';heard.textContent='';if(t.split(/\s+/).length>=3)answer(t,'live');}
+function startRec(){
+ rec=new SR();rec.lang=recLang();rec.continuous=true;rec.interimResults=true;
+ rec.onresult=e=>{let interim='';
+  for(let i=e.resultIndex;i<e.results.length;i++){const tr=e.results[i][0].transcript;
+   if(e.results[i].isFinal){buf+=' '+tr;}else interim+=tr;}
+  heard.textContent='Heard: '+(buf+' '+interim).trim();
+  clearTimeout(timer);timer=setTimeout(flush,/\?\s*$/.test(buf)?1200:2200);};
+ rec.onend=()=>{if(listening){try{rec.start();}catch(e){setTimeout(()=>{try{startRec();}catch(_){}},400);}}};
+ rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){listening=false;setLive();status.textContent='Mic blocked. Allow the microphone, or type.';}};
+ rec.start();}
+function restartRec(){try{rec.onend=null;rec.stop();}catch(e){}startRec();}
+function setLive(){$('live').lastChild.textContent='Live listen: '+(listening?'ON':'off');$('live').classList.toggle('on',listening);$('dot').classList.toggle('on',listening);if(listening)status.textContent='Listening...';}
+$('live').onclick=()=>{
+ if(!SR){status.textContent='Live listen is not supported in this browser. Use Chrome on Mac or Android. Typing works.';return;}
+ if(listening){listening=false;try{rec.stop();}catch(e){}flush();setLive();status.textContent='';return;}
+ listening=true;setLive();startRec();};
+setChips();loadPrep();drawHist();
+</script></body></html>
