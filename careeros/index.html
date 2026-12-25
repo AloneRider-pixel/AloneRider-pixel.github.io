@@ -1,47 +1,137 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CareerOS: a job search workspace that shows its evidence</title>
-<meta name="description" content="CareerOS helps you find jobs, check them, match your resume and keep every application honest. Open pilot with limited places.">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CareerOS: know which jobs are real before you apply</title>
+<meta name="description" content="CareerOS checks a job posting against the company's own career page, shows where you match and where you do not, and keeps every application next to the source of its status. Open the live demo.">
 <style>
-:root{--ink:#1f1a17;--ink2:#6b625b;--bg:#fbf8f4;--line:#e6dfd7;--acc:#c2410c}
-*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
-main{max-width:760px;margin:0 auto;padding:28px 20px 64px}
-.brand{font-weight:700;letter-spacing:.02em}
-h1{font-size:clamp(28px,6vw,42px);line-height:1.15;margin:28px 0 12px}
-h2{font-size:22px;margin:40px 0 12px}
-p{margin:0 0 14px;color:var(--ink2)}.lead{font-size:18px;color:var(--ink)}
-.cta{display:inline-block;background:var(--ink);color:var(--bg);padding:14px 22px;border-radius:12px;text-decoration:none;font-weight:600;margin:8px 0}
-.note{font-size:14px}
-.grid{display:grid;gap:12px}
-.card{border:1px solid var(--line);border-radius:14px;padding:16px;background:#fff}
-.card b{display:block;margin-bottom:4px}.card span{color:var(--ink2);font-size:15px}
-.tag{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:13px;color:var(--ink2);background:#fff}
-ol{padding-left:20px;color:var(--ink2)}li{margin:6px 0}
-footer{margin-top:48px;border-top:1px solid var(--line);padding-top:16px;font-size:14px;color:var(--ink2)}
-</style></head><body><main>
-<div class="brand">CareerOS</div>
-<h1>A job search workspace that shows its evidence.</h1>
-<p class="lead">Find jobs, check that they are real, see how you match, and track every application with the proof next to it. Nothing moves on your board without you accepting it.</p>
-<span class="tag">Open pilot, limited places</span>
-<p style="margin-top:14px"><a class="cta" href="https://careeros-app-oltz.onrender.com/">Create a free account</a><br><span class="note">Opens the app. Nothing is collected on this page. Places are limited while this is a pilot.</span></p>
+  :root{
+    --ink:#f5f1e8; --muted:#b8b0a2; --bg:#0b0a08; --panel:#14120d;
+    --line:rgba(255,255,255,.12); --accent:#f5b83d; --paper:#f4efe6; --paper-ink:#16140f;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  .wrap{max-width:1040px;margin:0 auto;padding:0 24px}
+  header{border-bottom:1px solid var(--line)}
+  header .wrap{display:flex;align-items:center;gap:12px;padding:18px 24px}
+  .mark{width:30px;height:30px;border-radius:8px;background:var(--accent);position:relative;flex:none}
+  .mark::after{content:"";position:absolute;left:8px;top:9px;width:12px;height:7px;border-left:2.5px solid #0b0a08;border-bottom:2.5px solid #0b0a08;transform:rotate(-45deg)}
+  .brand{font-weight:650;letter-spacing:-.01em}
+  .eyebrow{
+    font:600 11px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin:0 0 18px
+  }
+  h1{
+    font-family:Georgia,"Times New Roman",serif;font-weight:400;
+    font-size:clamp(2.4rem,6vw,4.1rem);line-height:1.04;letter-spacing:-.02em;margin:0 0 22px
+  }
+  h1 em{font-style:italic;color:var(--accent)}
+  .lede{font-size:clamp(1.05rem,2.2vw,1.25rem);line-height:1.65;color:var(--muted);margin:0 0 34px;max-width:44rem}
+  .hero{padding:64px 0 56px;display:grid;gap:44px;grid-template-columns:1fr}
+  @media (min-width:900px){ .hero{grid-template-columns:1.05fr .95fr;align-items:center;gap:56px} }
+  .cta{
+    display:inline-block;background:var(--accent);color:#0b0a08;text-decoration:none;
+    font-weight:700;font-size:1rem;padding:15px 26px;border-radius:10px;
+    transition:background .15s ease
+  }
+  .cta:hover{background:#ffcd63}
+  .cta:focus-visible{outline:2px solid #fff;outline-offset:3px}
+  .under-cta{margin:16px 0 0;font-size:.9rem;color:var(--muted)}
+  figure{margin:0}
+  figure img{
+    display:block;width:100%;height:auto;border-radius:14px;
+    border:1px solid var(--line);background:var(--paper)
+  }
+  figcaption{margin-top:12px;font-size:.85rem;color:var(--muted)}
+  section.steps{border-top:1px solid var(--line);padding:56px 0}
+  h2{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:clamp(1.7rem,3.4vw,2.3rem);letter-spacing:-.01em;margin:0 0 34px}
+  ol{list-style:none;margin:0;padding:0;display:grid;gap:28px}
+  @media (min-width:820px){ ol{grid-template-columns:repeat(3,1fr);gap:34px} }
+  ol li{padding-top:18px;border-top:1px solid var(--line)}
+  .num{font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--accent);letter-spacing:.12em}
+  ol h3{font-size:1.1rem;margin:10px 0 8px;font-weight:650;letter-spacing:-.01em}
+  ol p{margin:0;color:var(--muted);font-size:.97rem}
+  .honest{border-top:1px solid var(--line);padding:44px 0 64px}
+  .honest h2{font-size:1.35rem;margin-bottom:18px}
+  .honest ul{margin:0;padding-left:1.1rem;color:var(--muted);font-size:.97rem}
+  .honest li{margin:0 0 10px}
+  footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);font-size:.85rem}
+  footer p{margin:0 0 6px}
+</style>
+</head>
+<body>
 
-<h2>What it does today</h2>
-<div class="grid">
-<div class="card"><b>Job discovery and checks</b><span>Reads company career pages directly, filters and ranks postings, and checks a posting before you spend time on it.</span></div>
-<div class="card"><b>Match breakdown</b><span>Compares a job's requirements with your profile and shows the gaps, including hard blockers.</span></div>
-<div class="card"><b>Resume tailoring and interview prep</b><span>Tailors a resume to a specific job description and prepares questions from that same description. AI features depend on available AI quota in this pilot.</span></div>
-<div class="card"><b>Honest tracker</b><span>Keeps submitted, drafted, blocked and waiting applications apart. Import and export your own applications as CSV.</span></div>
-<div class="card"><b>Email to tracker</b><span>Paste or import job emails and it proposes status changes (interview, assessment, offer, rejection) with the email as evidence. You accept each change.</span></div>
-</div>
+<header>
+  <div class="wrap">
+    <span class="mark" aria-hidden="true"></span>
+    <span class="brand">CareerOS</span>
+  </div>
+</header>
 
-<h2>How your data is handled</h2>
-<p>The app is built around separate private accounts. Anything it records is traced to where it came from: what you declared, what an email said, or what a posting showed. A written privacy notice is not published yet, so hold off on adding sensitive data until it is.</p>
+<main>
+  <div class="wrap">
+    <div class="hero">
+      <div>
+        <p class="eyebrow">Free pilot &middot; samples are always labelled</p>
+        <h1>Know which jobs are <em>real</em> before you apply.</h1>
+        <p class="lede">CareerOS checks a posting against the company's own career page, shows where you match and where you do not, and keeps each application next to the source of its status.</p>
+        <a class="cta" href="https://careeros-app-oltz.onrender.com/demo">Open the live demo</a>
+        <p class="under-cta">No account, no email, no waitlist. The demo runs on seeded sample data.</p>
+      </div>
+      <figure>
+        <img src="posting-check.png" width="633" height="464" alt="The posting check for a Backend Engineer role: found on the company career page, posting age six days, stack matches the description, and one hard requirement flagged as preferred rather than required. A gap is listed as Kubernetes, preferred.">
+        <figcaption>The posting check, captured from the live demo. Sample data.</figcaption>
+      </figure>
+    </div>
+  </div>
 
-<h2>Plans</h2>
-<div class="grid"><div class="card"><b>Free pilot (now)</b><span>Tracker, CSV import and export, job checks and the match breakdown. AI features are limited by the AI quota available in the pilot.</span></div><div class="card"><b>Pro passes (planned)</b><span>30 days for Rs 299, or 90 days for Rs 699. One-time payment, no auto-renew, 7-day refund if it does not help.</span></div></div><p style="margin-top:14px">Pro passes cannot be bought yet. No payment is taken on this page or in the app today, and we will say so here when that changes.</p>
+  <section class="steps" aria-labelledby="how">
+    <div class="wrap">
+      <h2 id="how">Three steps, and the demo shows all three.</h2>
+      <ol>
+        <li>
+          <p class="num">01</p>
+          <h3>Check the posting</h3>
+          <p>Paste a link. CareerOS looks for the same role on the company's own career page, checks how old the posting is, and tells you what it could and could not confirm.</p>
+        </li>
+        <li>
+          <p class="num">02</p>
+          <h3>See where you stand</h3>
+          <p>You get the skills you have, the gaps, and any hard blocker such as a years-of-experience rule, before you spend an evening on an application.</p>
+        </li>
+        <li>
+          <p class="num">03</p>
+          <h3>Keep every status honest</h3>
+          <p>Each application shows where its status came from: an email, or you marking it submitted. Email updates are proposed, and you accept or dismiss each one.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
 
-<h2>How the pilot works</h2>
-<ol><li>Open the app and create a free account (a username and a password).</li><li>Add your profile.</li><li>Try the tracker and job checks.</li></ol>
+  <section class="honest" aria-labelledby="honest">
+    <div class="wrap">
+      <h2 id="honest">What CareerOS will not do</h2>
+      <ul>
+        <li>Promise interviews or offers. It is a pilot product.</li>
+        <li>Show made-up data as if it were yours. Samples are always labelled, including every record in the demo.</li>
+        <li>Fill in your profile for you. You enter your own skills and experience.</li>
+        <li>Change your tracker from email without your say. You accept each change.</li>
+      </ul>
+    </div>
+  </section>
+</main>
 
-<footer>CareerOS is a pilot product and can change or stop. It does not promise interviews or offers.</footer>
-</main></body></html>
+<footer>
+  <div class="wrap">
+    <p>CareerOS is an invite-only pilot. Accounts are created with a single-use invite.</p>
+    <p>The demo is a seeded workspace: fictional postings, applications and resume versions. Nothing in it is a real person's data, and nothing you do there is saved.</p>
+  </div>
+</footer>
+
+</body>
+</html>
